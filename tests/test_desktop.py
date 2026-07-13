@@ -61,3 +61,29 @@ def test_local_server_starts_on_loopback_and_stops() -> None:
     finally:
         server.stop()
     assert not server.thread.is_alive()
+
+
+def test_smoke_test_mode_starts_and_stops_without_opening_ui(monkeypatch) -> None:
+    events: list[str] = []
+
+    class FakeServer:
+        url = 'http://127.0.0.1:15060'
+
+        def start(self) -> None:
+            events.append('start')
+
+        def stop(self) -> None:
+            events.append('stop')
+
+    def fail_if_called(*_args) -> None:
+        raise AssertionError('desktop-only helper used during smoke test')
+
+    server = FakeServer()
+    monkeypatch.setattr(desktop, 'SingleInstance', fail_if_called)
+    monkeypatch.setattr(desktop, '_find_available_port', lambda _host, _port: 15060)
+    monkeypatch.setattr(desktop, 'LocalServer', lambda *_args: server)
+    monkeypatch.setattr(desktop, '_write_runtime_info', fail_if_called)
+    monkeypatch.setattr(desktop, '_remove_runtime_info', fail_if_called)
+
+    assert desktop.run(app.app, smoke_test=True) == 0
+    assert events == ['start', 'stop']

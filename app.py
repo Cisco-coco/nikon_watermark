@@ -545,7 +545,8 @@ def main() -> int:
     from desktop import run
 
     force_browser = '--browser' in sys.argv
-    return run(app, force_browser=force_browser)
+    smoke_test = '--smoke-test' in sys.argv
+    return run(app, force_browser=force_browser, smoke_test=smoke_test)
 
 
 if __name__ == '__main__':

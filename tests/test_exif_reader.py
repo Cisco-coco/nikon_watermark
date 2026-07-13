@@ -154,7 +154,9 @@ class ExifReaderTests(unittest.TestCase):
                 patch.object(exif_reader.config, "EXIFTOOL_DIR", root / "third"),
                 patch.object(exif_reader.shutil, "which", return_value="C:/tools/exiftool.exe"),
             ):
-                self.assertEqual(exif_reader.find_exiftool(), str(bundled))
+                discovered = exif_reader.find_exiftool()
+                self.assertIsNotNone(discovered)
+                self.assertTrue(Path(discovered).samefile(bundled))
 
     def test_extracts_nef_embedded_jpeg_with_mocked_subprocess(self):
         jpeg = b"\xff\xd8embedded-preview\xff\xd9"

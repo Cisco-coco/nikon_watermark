@@ -216,17 +216,26 @@ def _open_existing_instance() -> bool:
     return False
 
 
-def run(application: Any, *, force_browser: bool = False) -> int:
-    """Run the application in a native window, falling back to a browser."""
-    instance = SingleInstance()
-    if not instance.acquire():
-        _open_existing_instance()
-        return 0
+def run(
+    application: Any,
+    *,
+    force_browser: bool = False,
+    smoke_test: bool = False,
+) -> int:
+    """Run the application in a native window, or only verify startup."""
+    instance: SingleInstance | None = None
+    if not smoke_test:
+        instance = SingleInstance()
+        if not instance.acquire():
+            _open_existing_instance()
+            return 0
 
     port = _find_available_port(config.HOST, config.PORT)
     server = LocalServer(application, config.HOST, port)
     try:
         server.start()
+        if smoke_test:
+            return 0
         _write_runtime_info(server)
 
         use_browser = force_browser or os.environ.get('NIKON_WATERMARK_UI', '').lower() == 'browser'
@@ -266,5 +275,6 @@ def run(application: Any, *, force_browser: bool = False) -> int:
         return 0
     finally:
         server.stop()
-        _remove_runtime_info()
-        instance.release()
+        if instance is not None:
+            _remove_runtime_info()
+            instance.release()
