@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script src="/static/vendor/tailwindcss.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+                        surface: { light:'#ffffff', dark:'#1a1a2e' },
+                        card: { light:'#f8fafc', dark:'#16213e' },
+                        muted: { light:'#94a3b8', dark:'#64748b' },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #475569; }
+        .file-enter { animation: slideIn 0.2s ease-out; }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+        .preview-fade { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+        .pulse-dot { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+        input[type="range"] { -webkit-appearance: none; height: 6px; border-radius: 3px; background: #e2e8f0; }
+        .dark input[type="range"] { background: #334155; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; padding: 0; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-200">
+
+<!-- 顶部导航 -->
+<header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+    <div class="max-w-[1600px] mx-auto px-4 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <h1 class="text-lg font-semibold">Nikon Z50 II 水印工具</h1>
+            <span class="text-xs px-2 py-0.5 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full">v1.0</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="切换主题">
+                <svg id="theme-icon-light" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <svg id="theme-icon-dark" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+            <span id="runtime-badge" class="hidden text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 rounded-full">浏览器模式</span>
+            <span id="file-count-badge" class="text-sm text-gray-500 dark:text-gray-400">0 个文件</span>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-[1600px] mx-auto p-4 flex flex-col lg:flex-row gap-4" style="height: calc(100vh - 56px);">
+
+    <!-- ==================== 左侧面板：文件选择 ==================== -->
+    <div class="lg:w-[420px] flex flex-col gap-4 min-h-0">
+
+        <!-- 输入方式切换 -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="flex border-b border-gray-200 dark:border-gray-700">
+                <button onclick="switchTab('file')" id="tab-file" class="flex-1 px-4 py-2.5 text-sm font-medium text-primary-600 border-b-2 border-primary-600 transition-colors">文件选择</button>
+                <button onclick="switchTab('path')" id="tab-path" class="flex-1 px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">路径输入</button>
+                <button onclick="switchTab('folder')" id="tab-folder" class="flex-1 px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">文件夹</button>
+            </div>
+
+            <!-- 文件选择 Tab -->
+            <div id="panel-file" class="p-4">
+                <div id="drop-zone" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-primary-400 dark:hover:border-primary-500 transition-colors">
+                    <svg class="w-10 h-10 mx-auto text-gray-400 dark:text-gray-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <p id="file-picker-hint" class="text-sm text-gray-500 dark:text-gray-400">拖拽图片到此处，或点击选择</p>
+                    <p id="file-format-hint" class="text-xs text-gray-400 dark:text-gray-500 mt-1">支持 JPG / JPEG / PNG</p>
+                    <input type="file" id="file-input" multiple accept=".jpg,.jpeg,.png" class="hidden">
+                </div>
+            </div>
+
+            <!-- 路径输入 Tab -->
+            <div id="panel-path" class="p-4 hidden">
+                <div class="flex gap-2">
+                    <input type="text" id="path-input" placeholder="粘贴文件路径，如 C:\photos\DSC_0001.jpg"
+                        class="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none">
+                    <button onclick="addByPath()" class="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors">添加</button>
+                </div>
+                <p id="path-error" class="text-xs text-red-500 mt-2 hidden"></p>
+            </div>
+
+            <!-- 文件夹 Tab -->
+            <div id="panel-folder" class="p-4 hidden">
+                <div class="flex gap-2">
+                    <input type="text" id="folder-input" placeholder="粘贴文件夹路径，如 C:\photos\2026"
+                        class="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none">
+                    <button id="btn-select-input-folder" onclick="chooseInputFolder()" class="hidden px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">选择</button>
+                    <button onclick="addByFolder()" class="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors">扫描</button>
+                </div>
+                <p id="folder-error" class="text-xs text-red-500 mt-2 hidden"></p>
+            </div>
+        </div>
+
+        <!-- 文件列表 -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex-1 flex flex-col min-h-0">
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                <h2 class="text-sm font-semibold">文件列表</h2>
+                <div class="flex gap-2">
+                    <button onclick="selectAll()" class="text-xs text-primary-600 hover:text-primary-700 font-medium">全选</button>
+                    <span class="text-gray-300 dark:text-gray-600">|</span>
+                    <button onclick="clearFiles()" class="text-xs text-red-500 hover:text-red-600 font-medium">清空</button>
+                </div>
+            </div>
+            <div id="file-list" class="flex-1 overflow-y-auto scrollbar-thin p-2">
+                <div id="empty-state" class="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500">
+                    <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
+                    </svg>
+                    <p class="text-sm">暂无文件</p>
+                </div>
+                <div id="file-items" class="space-y-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 右侧面板：预览与设置 ==================== -->
+    <div class="flex-1 flex flex-col gap-4 min-h-0">
+
+        <!-- 预览区 -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 flex-1 flex flex-col min-h-0">
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                <h2 class="text-sm font-semibold">水印预览</h2>
+                <div class="flex items-center gap-2">
+                    <span id="preview-info" class="text-xs text-gray-400 dark:text-gray-500"></span>
+                    <button onclick="refreshPreview()" class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="刷新预览">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="preview-container" class="flex-1 flex items-center justify-center p-4 overflow-auto scrollbar-thin bg-gray-100 dark:bg-gray-900">
+                <div id="preview-placeholder" class="text-center text-gray-400 dark:text-gray-500">
+                    <svg class="w-16 h-16 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    <p class="text-sm">选择文件查看水印预览</p>
+                </div>
+                <img id="preview-image" class="max-w-full max-h-full object-contain rounded-lg shadow-lg preview-fade hidden" alt="预览">
+                <div id="preview-loading" class="hidden">
+                    <div class="flex items-center gap-2 text-gray-500">
+                        <div class="w-2 h-2 bg-primary-500 rounded-full pulse-dot"></div>
+                        <span class="text-sm">生成预览中...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置面板 -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                <h2 class="text-sm font-semibold">水印设置</h2>
+                <button onclick="resetSettings()" class="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">恢复默认</button>
+            </div>
+            <div class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 输出模式 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">输出模式</label>
+                    <select id="output-mode" onchange="updateConfigPreview()" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="folder">输出到指定文件夹</option>
+                        <option value="same_dir">与原文件同目录</option>
+                        <option value="rename">按拍摄信息重命名</option>
+                    </select>
+                </div>
+
+                <!-- 输出目录 -->
+                <div id="output-folder-group" class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">输出目录</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="output-folder" value="./output" placeholder="粘贴输出目录路径，如 C:\photos\watermarked"
+                            class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none">
+                        <button id="btn-select-output-folder" onclick="chooseOutputFolder()" class="hidden px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">选择</button>
+                    </div>
+                    <p id="output-folder-hint" class="text-xs text-gray-400 dark:text-gray-500 mt-1">浏览器模式可直接粘贴 Windows 目录路径</p>
+                </div>
+
+                <!-- 输出质量 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">输出质量 <span id="quality-val" class="text-primary-600">100</span></label>
+                    <input type="range" id="quality" min="1" max="100" value="100" oninput="document.getElementById('quality-val').textContent=this.value" class="w-full">
+                </div>
+
+                <!-- 边距高度 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">边距高度 <span id="margin-val" class="text-primary-600">200</span>px</label>
+                    <input type="range" id="margin-height" min="20" max="500" value="200" oninput="document.getElementById('margin-val').textContent=this.value;debouncePreview()" class="w-full">
+                </div>
+
+                <!-- 圆角 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">圆角半径 <span id="radius-val" class="text-primary-600">20</span>px</label>
+                    <input type="range" id="border-radius" min="0" max="50" value="20" oninput="document.getElementById('radius-val').textContent=this.value;debouncePreview()" class="w-full">
+                </div>
+
+                <!-- 阴影开关 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">投影效果</label>
+                    <div class="flex items-center gap-3">
+                        <button id="shadow-toggle" onclick="toggleShadow()" class="relative w-11 h-6 bg-primary-600 rounded-full transition-colors">
+                            <span class="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform translate-x-5"></span>
+                        </button>
+                        <span id="shadow-label" class="text-sm text-gray-500">开启</span>
+                    </div>
+                </div>
+
+                <!-- 阴影半径 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">阴影半径 <span id="shadow-radius-val" class="text-primary-600">10</span>px</label>
+                    <input type="range" id="shadow-radius" min="5" max="60" value="10" oninput="document.getElementById('shadow-radius-val').textContent=this.value;debouncePreview()" class="w-full">
+                </div>
+
+                <!-- 背景色 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">背景颜色</label>
+                    <div class="flex items-center gap-2">
+                        <input type="color" id="bg-color" value="#FFFFFF" oninput="debouncePreview()">
+                        <span id="bg-color-hex" class="text-xs text-gray-500 font-mono">#FFFFFF</span>
+                    </div>
+                </div>
+
+                <!-- 主文字颜色 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">主文字颜色</label>
+                    <div class="flex items-center gap-2">
+                        <input type="color" id="text-color" value="#1A1A1A" oninput="debouncePreview()">
+                        <span id="text-color-hex" class="text-xs text-gray-500 font-mono">#1A1A1A</span>
+                    </div>
+                </div>
+
+                <!-- 次要文字颜色 -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">参数文字颜色</label>
+                    <div class="flex items-center gap-2">
+                        <input type="color" id="subtext-color" value="#666666" oninput="debouncePreview()">
+                        <span id="subtext-color-hex" class="text-xs text-gray-500 font-mono">#666666</span>
+                    </div>
+                </div>
+
+                <!-- 可选处理能力 -->
+                <label class="flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/40 cursor-pointer">
+                    <input type="checkbox" id="preserve-metadata" class="mt-0.5 w-4 h-4 accent-primary-600">
+                    <span>
+                        <span class="block text-sm font-medium">保留原始元数据</span>
+                        <span class="block text-xs text-gray-400 dark:text-gray-500 mt-0.5">默认关闭；开启后可能保留 GPS 等隐私信息</span>
+                    </span>
+                </label>
+
+                <label class="flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/40 cursor-pointer">
+                    <input type="checkbox" id="enable-nef" onchange="updateSupportedFormats()" class="mt-0.5 w-4 h-4 accent-primary-600">
+                    <span>
+                        <span class="block text-sm font-medium">启用 Nikon NEF</span>
+                        <span class="block text-xs text-gray-400 dark:text-gray-500 mt-0.5">默认关闭；开启后允许选择并处理 NEF</span>
+                    </span>
+                </label>
+
+                <!-- 自定义文字 -->
+                <div class="md:col-span-2 lg:col-span-3">
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">自定义文字</label>
+                    <div class="flex items-center gap-3 mb-2">
+                        <button id="custom-text-toggle" onclick="toggleCustomText()" class="relative w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full transition-colors">
+                            <span class="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"></span>
+                        </button>
+                        <span id="custom-text-label" class="text-sm text-gray-500">关闭</span>
+                    </div>
+                    <input type="text" id="custom-text" maxlength="20" value="FIRE WALK WITH ME" disabled
+                        oninput="debouncePreview()"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:cursor-not-allowed">
+                </div>
+            </div>
+
+            <!-- 处理按钮与进度 -->
+            <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                <div id="progress-bar-container" class="hidden mb-3">
+                    <div class="flex items-center justify-between mb-1">
+                        <span id="progress-text" class="text-xs text-gray-500">处理中...</span>
+                        <span id="progress-percent" class="text-xs font-medium text-primary-600">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div id="progress-bar" class="bg-primary-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div id="progress-detail" class="flex gap-4 mt-1">
+                        <span id="progress-success" class="text-xs text-green-600">成功: 0</span>
+                        <span id="progress-failure" class="text-xs text-red-500">失败: 0</span>
+                    </div>
+                </div>
+
+                <div id="result-summary" class="hidden mb-3 p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+                    <div class="flex items-center gap-2">
+                        <svg id="result-icon-success" class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <svg id="result-icon-error" class="hidden w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16a2 2 0 001.73 3z"/>
+                        </svg>
+                        <span id="result-text" class="text-sm font-medium text-green-700 dark:text-green-300"></span>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="startProcess()" id="btn-process" class="flex-1 px-4 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                        开始处理
+                    </button>
+                    <button onclick="openOutputFolder()" id="btn-open-folder" class="px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors hidden">
+                        打开输出目录
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+// ==================== 状态管理 ====================
+const state = {
+    files: [],
+    selectedFile: null,
+    shadowEnabled: true,
+    customTextEnabled: false,
+    isProcessing: false,
+    previewTimer: null,
+    previewController: null,
+    defaultOutputFolder: './output',
+    lastOutputFolder: './output',
+    lastOutputMode: 'folder',
+};
+
+// ==================== 桌面桥接与响应解析 ====================
+function getDesktopApi() {
+    return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+}
+
+function normalizeNativeSelection(selection) {
+    if (!selection) return [];
+    if (typeof selection === 'string') return [selection];
+    if (Array.isArray(selection)) return selection.filter(item => typeof item === 'string' && item.trim());
+    if (Array.isArray(selection.paths)) return normalizeNativeSelection(selection.paths);
+    if (Array.isArray(selection.files)) return normalizeNativeSelection(selection.files);
+    if (typeof selection.path === 'string') return [selection.path];
+    return [];
+}
+
+function getErrorMessage(payload, fallback) {
+    if (payload && typeof payload.error === 'string') return payload.error;
+    if (payload && typeof payload.detail === 'string') return payload.detail;
+    if (payload && payload.detail) return JSON.stringify(payload.detail);
+    return fallback;
+}
+
+async function readJsonResponse(resp, fallbackError = '请求失败') {
+    const text = await resp.text();
+    let payload = {};
+    if (text) {
+        try {
+            payload = JSON.parse(text);
+        } catch (_) {
+            if (!resp.ok) throw new Error(`${fallbackError}（HTTP ${resp.status}）`);
+            throw new Error('服务返回了无法解析的数据');
+        }
+    }
+    if (!resp.ok) {
+        throw new Error(getErrorMessage(payload, `${fallbackError}（HTTP ${resp.status}）`));
+    }
+    return payload;
+}
+
+function updateRuntimeUi() {
+    const api = getDesktopApi();
+    const isDesktop = Boolean(api);
+    const badge = document.getElementById('runtime-badge');
+    badge.classList.remove('hidden');
+    badge.textContent = isDesktop ? '桌面模式' : '浏览器模式';
+    badge.classList.toggle('bg-gray-100', !isDesktop);
+    badge.classList.toggle('dark:bg-gray-700', !isDesktop);
+    badge.classList.toggle('text-gray-500', !isDesktop);
+    badge.classList.toggle('dark:text-gray-300', !isDesktop);
+    badge.classList.toggle('bg-primary-100', isDesktop);
+    badge.classList.toggle('dark:bg-primary-900', isDesktop);
+    badge.classList.toggle('text-primary-700', isDesktop);
+    badge.classList.toggle('dark:text-primary-300', isDesktop);
+
+    document.getElementById('btn-select-input-folder').classList.toggle(
+        'hidden', !api || typeof api.select_folder !== 'function'
+    );
+    document.getElementById('btn-select-output-folder').classList.toggle(
+        'hidden', !api || typeof api.select_output_folder !== 'function'
+    );
+    document.getElementById('file-picker-hint').textContent = isDesktop
+        ? (typeof api.select_files === 'function' ? '拖拽图片到此处，或点击使用原生文件选择器' : '拖拽图片到此处，或点击选择')
+        : '拖拽图片到此处，或点击选择（也可粘贴完整路径）';
+    document.getElementById('output-folder-hint').textContent = isDesktop
+        ? '可粘贴路径，也可使用原生目录选择器'
+        : '浏览器模式可直接粘贴 Windows 目录路径';
+    updateConfigPreview();
+}
+
+window.addEventListener('pywebviewready', updateRuntimeUi);
+
+// ==================== 主题切换 ====================
+function toggleTheme() {
+    const html = document.documentElement;
+    if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+    } else {
+        html.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+    }
+}
+
+// 初始化主题
+(function() {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+    }
+})();
+
+// ==================== Tab 切换 ====================
+function switchTab(tab) {
+    ['file', 'path', 'folder'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+            btn.className = 'flex-1 px-4 py-2.5 text-sm font-medium text-primary-600 border-b-2 border-primary-600 transition-colors';
+        } else {
+            btn.className = 'flex-1 px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors';
+        }
+    });
+}
+
+// ==================== 文件选择 ====================
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('click', chooseFiles);
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-primary-400'); });
+dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('border-primary-400'); });
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-primary-400');
+    const files = Array.from(e.dataTransfer.files);
+    const nativePaths = files.map(file => file.path).filter(Boolean);
+    if (nativePaths.length === files.length && nativePaths.length > 0) {
+        addNativeFilePaths(nativePaths);
+    } else {
+        handleFileList(files);
+    }
+});
+
+fileInput.addEventListener('change', () => {
+    handleFileList(Array.from(fileInput.files));
+    fileInput.value = '';
+});
+
+async function chooseFiles() {
+    const api = getDesktopApi();
+    if (!api || typeof api.select_files !== 'function') {
+        fileInput.click();
+        return;
+    }
+
+    try {
+        const paths = normalizeNativeSelection(await api.select_files());
+        if (paths.length > 0) await addNativeFilePaths(paths);
+    } catch (e) {
+        alert('打开文件选择器失败: ' + e.message);
+    }
+}
+
+async function addNativeFilePaths(paths) {
+    const enableNef = document.getElementById('enable-nef').checked;
+    const validExts = enableNef ? ['.jpg', '.jpeg', '.png', '.nef'] : ['.jpg', '.jpeg', '.png'];
+    const validPaths = paths.filter(path => validExts.some(ext => path.toLowerCase().endsWith(ext)));
+    if (validPaths.length === 0) {
+        alert(enableNef ? '没有找到支持的图片文件' : '没有找到支持的图片文件；如需导入 NEF，请先启用 Nikon NEF');
+        return;
+    }
+
+    try {
+        const resp = await fetch('/api/files', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({files: validPaths, enable_nef: enableNef}),
+        });
+        const data = await readJsonResponse(resp, '添加文件失败');
+        await refreshFileList();
+        if (data.files && data.files.length > 0) selectFile(data.files[0].path);
+    } catch (e) {
+        alert('添加文件失败: ' + e.message);
+    }
+}
+
+function handleFileList(files) {
+    const enableNef = document.getElementById('enable-nef').checked;
+    const validExts = enableNef ? ['.jpg', '.jpeg', '.png', '.nef'] : ['.jpg', '.jpeg', '.png'];
+    const validFiles = files.filter(f => validExts.some(ext => f.name.toLowerCase().endsWith(ext)));
+    if (validFiles.length === 0) {
+        alert('没有找到支持的图片文件');
+        return;
+    }
+    alert(`选择了 ${validFiles.length} 个文件。\n\n由于浏览器安全限制，拖拽/选择文件时无法获取完整路径。\n请使用"路径输入"或"文件夹"标签页粘贴完整路径来添加文件。`);
+}
+
+function updateSupportedFormats() {
+    const enableNef = document.getElementById('enable-nef').checked;
+    fileInput.accept = enableNef ? '.jpg,.jpeg,.png,.nef' : '.jpg,.jpeg,.png';
+    document.getElementById('file-format-hint').textContent = enableNef
+        ? '支持 JPG / JPEG / PNG / NEF'
+        : '支持 JPG / JPEG / PNG';
+}
+
+// ==================== 路径输入 ====================
+async function addByPath() {
+    const input = document.getElementById('path-input');
+    const errorEl = document.getElementById('path-error');
+    const path = input.value.trim();
+    if (!path) return;
+
+    errorEl.classList.add('hidden');
+    try {
+        const resp = await fetch('/api/files', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                file_path: path,
+                enable_nef: document.getElementById('enable-nef').checked,
+            }),
+        });
+        const data = await readJsonResponse(resp, '添加文件失败');
+        input.value = '';
+        await refreshFileList();
+        if (data.files && data.files.length > 0) {
+            selectFile(data.files[0].path);
+        }
+    } catch (e) {
+        errorEl.textContent = '请求失败: ' + e.message;
+        errorEl.classList.remove('hidden');
+    }
+}
+
+async function addByFolder() {
+    const input = document.getElementById('folder-input');
+    const errorEl = document.getElementById('folder-error');
+    const path = input.value.trim();
+    if (!path) return;
+
+    errorEl.classList.add('hidden');
+    try {
+        const resp = await fetch('/api/files', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                folder_path: path,
+                enable_nef: document.getElementById('enable-nef').checked,
+            }),
+        });
+        await readJsonResponse(resp, '扫描文件夹失败');
+        input.value = '';
+        await refreshFileList();
+    } catch (e) {
+        errorEl.textContent = '请求失败: ' + e.message;
+        errorEl.classList.remove('hidden');
+    }
+}
+
+async function chooseInputFolder() {
+    const api = getDesktopApi();
+    if (!api || typeof api.select_folder !== 'function') return;
+    try {
+        const paths = normalizeNativeSelection(await api.select_folder());
+        if (paths.length === 0) return;
+        document.getElementById('folder-input').value = paths[0];
+        await addByFolder();
+    } catch (e) {
+        const errorEl = document.getElementById('folder-error');
+        errorEl.textContent = '选择文件夹失败: ' + e.message;
+        errorEl.classList.remove('hidden');
+    }
+}
+
+async function chooseOutputFolder() {
+    const api = getDesktopApi();
+    if (!api || typeof api.select_output_folder !== 'function') return;
+    try {
+        const paths = normalizeNativeSelection(await api.select_output_folder());
+        if (paths.length > 0) document.getElementById('output-folder').value = paths[0];
+    } catch (e) {
+        alert('选择输出目录失败: ' + e.message);
+    }
+}
+
+// 回车提交
+document.getElementById('path-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') addByPath(); });
+document.getElementById('folder-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') addByFolder(); });
+
+// ==================== 文件列表管理 ====================
+async function refreshFileList() {
+    try {
+        const resp = await fetch('/api/files');
+        const data = await resp.json();
+        state.files = data.files;
+        renderFileList();
+        document.getElementById('file-count-badge').textContent = `${data.total} 个文件`;
+    } catch (e) {
+        console.error('刷新文件列表失败:', e);
+    }
+}
+
+function renderFileList() {
+    const container = document.getElementById('file-items');
+    const emptyState = document.getElementById('empty-state');
+
+    if (state.files.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+    }
+
+    emptyState.classList.add('hidden');
+    container.innerHTML = state.files.map((f, i) => `
+        <div class="file-enter flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer group ${state.selectedFile === f.path ? 'bg-primary-50 dark:bg-primary-900/20 ring-1 ring-primary-200 dark:ring-primary-800' : ''}"
+             data-path="${f.path.replace(/"/g, '&quot;')}" data-index="${i}">
+            <div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium truncate">${f.name}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500">${f.size} &middot; ${f.datetime}</p>
+            </div>
+            <button class="btn-remove opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-all" title="移除">
+                <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    `).join('');
+
+    // 绑定事件（使用事件委托避免路径转义问题）
+    container.querySelectorAll('[data-path]').forEach(el => {
+        el.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-remove')) {
+                e.stopPropagation();
+                removeFile(parseInt(el.dataset.index));
+                return;
+            }
+            selectFile(el.dataset.path);
+        });
+    });
+}
+
+function selectFile(path) {
+    state.selectedFile = path;
+    renderFileList();
+    loadPreview(path);
+}
+
+async function removeFile(index) {
+    try {
+        await fetch(`/api/files/${index}`, {method: 'DELETE'});
+        if (state.files[index] && state.files[index].path === state.selectedFile) {
+            state.selectedFile = null;
+        }
+        await refreshFileList();
+    } catch (e) {
+        console.error('删除文件失败:', e);
+    }
+}
+
+async function clearFiles() {
+    if (!confirm('确定清空所有文件？')) return;
+    await fetch('/api/files', {method: 'DELETE'});
+    state.files = [];
+    state.selectedFile = null;
+    renderFileList();
+    document.getElementById('file-count-badge').textContent = '0 个文件';
+    hidePreview();
+}
+
+function selectAll() {
+    if (state.files.length > 0) {
+        selectFile(state.files[0].path);
+    }
+}
+
+// ==================== 预览 ====================
+function hidePreview() {
+    if (state.previewController) {
+        state.previewController.abort();
+        state.previewController = null;
+    }
+    document.getElementById('preview-image').classList.add('hidden');
+    document.getElementById('preview-loading').classList.add('hidden');
+    document.getElementById('preview-placeholder').classList.remove('hidden');
+    document.getElementById('preview-info').textContent = '';
+}
+
+function debouncePreview() {
+    // 更新颜色 hex 显示
+    document.getElementById('bg-color-hex').textContent = document.getElementById('bg-color').value.toUpperCase();
+    document.getElementById('text-color-hex').textContent = document.getElementById('text-color').value.toUpperCase();
+    document.getElementById('subtext-color-hex').textContent = document.getElementById('subtext-color').value.toUpperCase();
+
+    if (state.previewTimer) clearTimeout(state.previewTimer);
+    state.previewTimer = setTimeout(() => {
+        if (state.selectedFile) loadPreview(state.selectedFile);
+    }, 500);
+}
+
+async function loadPreview(path) {
+    if (state.previewController) state.previewController.abort();
+    const controller = new AbortController();
+    state.previewController = controller;
+
+    const previewImg = document.getElementById('preview-image');
+    const loading = document.getElementById('preview-loading');
+    const placeholder = document.getElementById('preview-placeholder');
+    const info = document.getElementById('preview-info');
+
+    placeholder.classList.add('hidden');
+    previewImg.classList.add('hidden');
+    loading.classList.remove('hidden');
+
+    const params = new URLSearchParams({
+        path: path,
+        margin_height: document.getElementById('margin-height').value,
+        border_radius: document.getElementById('border-radius').value,
+        shadow_enabled: state.shadowEnabled,
+        shadow_radius: document.getElementById('shadow-radius').value,
+        bg_color: document.getElementById('bg-color').value,
+        text_color: document.getElementById('text-color').value,
+        subtext_color: document.getElementById('subtext-color').value,
+        custom_text: state.customTextEnabled ? document.getElementById('custom-text').value : '',
+        enable_nef: document.getElementById('enable-nef').checked,
+    });
+
+    try {
+        const resp = await fetch(`/api/preview?${params}`, {signal: controller.signal});
+        const data = await readJsonResponse(resp, '生成预览失败');
+        if (state.previewController !== controller) return;
+
+        previewImg.src = data.image;
+        previewImg.classList.remove('hidden');
+        previewImg.classList.add('preview-fade');
+        loading.classList.add('hidden');
+
+        const exif = data.exif;
+        const isoStr = exif.iso === '未知' ? '未知' : `ISO${exif.iso}`;
+        info.textContent = `${exif.model} | ${exif.focal_length} ${exif.aperture} ${exif.shutter} ${isoStr}`;
+    } catch (e) {
+        if (e.name === 'AbortError' || state.previewController !== controller) return;
+        loading.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        info.textContent = e.message;
+        console.error('预览加载失败:', e);
+    } finally {
+        if (state.previewController === controller) state.previewController = null;
+    }
+}
+
+function refreshPreview() {
+    if (state.selectedFile) loadPreview(state.selectedFile);
+}
+
+// ==================== 阴影开关 ====================
+function toggleShadow() {
+    state.shadowEnabled = !state.shadowEnabled;
+    const toggle = document.getElementById('shadow-toggle');
+    const label = document.getElementById('shadow-label');
+    if (state.shadowEnabled) {
+        toggle.classList.remove('bg-gray-300', 'dark:bg-gray-600');
+        toggle.classList.add('bg-primary-600');
+        toggle.querySelector('span').classList.add('translate-x-5');
+        label.textContent = '开启';
+    } else {
+        toggle.classList.add('bg-gray-300', 'dark:bg-gray-600');
+        toggle.classList.remove('bg-primary-600');
+        toggle.querySelector('span').classList.remove('translate-x-5');
+        label.textContent = '关闭';
+    }
+    debouncePreview();
+}
+
+// ==================== 自定义文字开关 ====================
+function toggleCustomText() {
+    state.customTextEnabled = !state.customTextEnabled;
+    const toggle = document.getElementById('custom-text-toggle');
+    const label = document.getElementById('custom-text-label');
+    const input = document.getElementById('custom-text');
+    if (state.customTextEnabled) {
+        toggle.classList.remove('bg-gray-300', 'dark:bg-gray-600');
+        toggle.classList.add('bg-primary-600');
+        toggle.querySelector('span').classList.add('translate-x-5');
+        label.textContent = '开启';
+        input.disabled = false;
+        input.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-gray-400', 'dark:text-gray-500', 'disabled:cursor-not-allowed');
+        input.classList.add('bg-gray-50', 'dark:bg-gray-700');
+    } else {
+        toggle.classList.add('bg-gray-300', 'dark:bg-gray-600');
+        toggle.classList.remove('bg-primary-600');
+        toggle.querySelector('span').classList.remove('translate-x-5');
+        label.textContent = '关闭';
+        input.disabled = true;
+        input.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-gray-400', 'dark:text-gray-500', 'disabled:cursor-not-allowed');
+        input.classList.remove('bg-gray-50', 'dark:bg-gray-700');
+    }
+    debouncePreview();
+}
+
+// ==================== 重置设置 ====================
+function resetSettings() {
+    document.getElementById('quality').value = 100;
+    document.getElementById('quality-val').textContent = '100';
+    document.getElementById('margin-height').value = 200;
+    document.getElementById('margin-val').textContent = '200';
+    document.getElementById('border-radius').value = 20;
+    document.getElementById('radius-val').textContent = '20';
+    document.getElementById('shadow-radius').value = 10;
+    document.getElementById('shadow-radius-val').textContent = '10';
+    document.getElementById('bg-color').value = '#FFFFFF';
+    document.getElementById('text-color').value = '#1A1A1A';
+    document.getElementById('subtext-color').value = '#666666';
+    document.getElementById('custom-text').value = 'FIRE WALK WITH ME';
+    document.getElementById('output-mode').value = 'folder';
+    document.getElementById('output-folder').value = state.defaultOutputFolder;
+    document.getElementById('preserve-metadata').checked = false;
+    document.getElementById('enable-nef').checked = false;
+    updateSupportedFormats();
+    updateConfigPreview();
+
+    if (!state.shadowEnabled) toggleShadow();
+    if (state.customTextEnabled) toggleCustomText();
+
+    debouncePreview();
+}
+
+// ==================== 批量处理 ====================
+function dispatchSSEFrame(frame) {
+    let eventType = 'message';
+    const dataLines = [];
+
+    for (const line of frame.split(/\r?\n/)) {
+        if (!line || line.startsWith(':')) continue;
+        const separator = line.indexOf(':');
+        const field = separator === -1 ? line : line.slice(0, separator);
+        let value = separator === -1 ? '' : line.slice(separator + 1);
+        if (value.startsWith(' ')) value = value.slice(1);
+        if (field === 'event') eventType = value || 'message';
+        if (field === 'data') dataLines.push(value);
+    }
+
+    if (dataLines.length === 0) return;
+    let data;
+    try {
+        data = JSON.parse(dataLines.join('\n'));
+    } catch (_) {
+        throw new Error('服务返回了无效的进度数据');
+    }
+    if (eventType === 'message' && data && typeof data.type === 'string') eventType = data.type;
+    handleSSEEvent(eventType, data);
+}
+
+function consumeSSEBuffer(buffer, flush = false) {
+    let boundary;
+    while ((boundary = /\r?\n\r?\n/.exec(buffer)) !== null) {
+        const frame = buffer.slice(0, boundary.index);
+        buffer = buffer.slice(boundary.index + boundary[0].length);
+        if (frame.trim()) dispatchSSEFrame(frame);
+    }
+    if (flush && buffer.trim()) {
+        dispatchSSEFrame(buffer);
+        return '';
+    }
+    return buffer;
+}
+
+async function startProcess() {
+    if (state.files.length === 0) {
+        alert('请先添加文件');
+        return;
+    }
+    if (state.isProcessing) return;
+
+    const outputMode = document.getElementById('output-mode').value;
+    const outputFolder = document.getElementById('output-folder').value.trim();
+    if (outputMode !== 'same_dir' && !outputFolder) {
+        alert('请选择或填写输出目录');
+        document.getElementById('output-folder').focus();
+        return;
+    }
+
+    state.isProcessing = true;
+    const btn = document.getElementById('btn-process');
+    btn.disabled = true;
+    btn.textContent = '处理中...';
+
+    document.getElementById('progress-bar-container').classList.remove('hidden');
+    document.getElementById('result-summary').classList.add('hidden');
+    document.getElementById('btn-open-folder').classList.add('hidden');
+    document.getElementById('progress-bar').style.width = '0%';
+
+    const params = {
+        output_mode: outputMode,
+        output_folder: outputFolder,
+        quality: parseInt(document.getElementById('quality').value),
+        subsampling: 0,
+        margin_height: parseInt(document.getElementById('margin-height').value),
+        border_radius: parseInt(document.getElementById('border-radius').value),
+        shadow_enabled: state.shadowEnabled,
+        shadow_radius: parseInt(document.getElementById('shadow-radius').value),
+        bg_color: document.getElementById('bg-color').value,
+        text_color: document.getElementById('text-color').value,
+        subtext_color: document.getElementById('subtext-color').value,
+        custom_text: state.customTextEnabled ? document.getElementById('custom-text').value : '',
+        preserve_metadata: document.getElementById('preserve-metadata').checked,
+        enable_nef: document.getElementById('enable-nef').checked,
+    };
+    state.lastOutputFolder = outputFolder;
+    state.lastOutputMode = outputMode;
+
+    try {
+        const resp = await fetch('/api/process', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(params),
+        });
+
+        if (!resp.ok) {
+            const text = await resp.text();
+            let payload = {};
+            try { payload = text ? JSON.parse(text) : {}; } catch (_) {}
+            throw new Error(getErrorMessage(payload, `处理请求失败（HTTP ${resp.status}）`));
+        }
+        if (!resp.body) throw new Error('当前运行环境不支持读取处理进度流');
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, {stream: true});
+            buffer = consumeSSEBuffer(buffer);
+        }
+        buffer += decoder.decode();
+        consumeSSEBuffer(buffer, true);
+    } catch (e) {
+        console.error('处理失败:', e);
+        handleSSEEvent('error', {error: e.message});
+    } finally {
+        state.isProcessing = false;
+        btn.disabled = false;
+        btn.textContent = '开始处理';
+    }
+}
+
+function setResultTone(isError) {
+    const summary = document.getElementById('result-summary');
+    const text = document.getElementById('result-text');
+    summary.classList.remove(
+        'bg-green-50', 'dark:bg-green-900/20', 'border-green-200', 'dark:border-green-800',
+        'bg-red-50', 'dark:bg-red-900/20', 'border-red-200', 'dark:border-red-800'
+    );
+    text.classList.remove('text-green-700', 'dark:text-green-300', 'text-red-700', 'dark:text-red-300');
+    summary.classList.add(...(isError
+        ? ['bg-red-50', 'dark:bg-red-900/20', 'border-red-200', 'dark:border-red-800']
+        : ['bg-green-50', 'dark:bg-green-900/20', 'border-green-200', 'dark:border-green-800']));
+    text.classList.add(...(isError
+        ? ['text-red-700', 'dark:text-red-300']
+        : ['text-green-700', 'dark:text-green-300']));
+    document.getElementById('result-icon-success').classList.toggle('hidden', isError);
+    document.getElementById('result-icon-error').classList.toggle('hidden', !isError);
+}
+
+function handleSSEEvent(eventType, data) {
+    if (eventType === 'progress' && data.percent !== undefined) {
+        document.getElementById('progress-bar').style.width = `${data.percent}%`;
+        document.getElementById('progress-percent').textContent = `${data.percent}%`;
+        document.getElementById('progress-text').textContent = `正在处理: ${data.current || ''}`;
+        document.getElementById('progress-success').textContent = `成功: ${data.success || 0}`;
+        document.getElementById('progress-failure').textContent = `失败: ${data.failure || 0}`;
+    }
+
+    if (eventType === 'complete') {
+        setResultTone(false);
+        document.getElementById('progress-bar-container').classList.add('hidden');
+        document.getElementById('result-summary').classList.remove('hidden');
+        document.getElementById('btn-open-folder').classList.remove('hidden');
+        if (data.output_folder) state.lastOutputFolder = data.output_folder;
+
+        const duration = (data.duration || 0).toFixed(1);
+        document.getElementById('result-text').textContent =
+            `处理完成! 成功 ${data.success || 0} 张，失败 ${data.failure || 0} 张，耗时 ${duration} 秒`;
+    }
+
+    if (eventType === 'error') {
+        setResultTone(true);
+        document.getElementById('progress-bar-container').classList.add('hidden');
+        document.getElementById('result-summary').classList.remove('hidden');
+        document.getElementById('btn-open-folder').classList.add('hidden');
+        document.getElementById('result-text').textContent = `处理出错: ${data.error || '未知错误'}`;
+    }
+}
+
+function updateConfigPreview() {
+    const sameDirectory = document.getElementById('output-mode').value === 'same_dir';
+    const input = document.getElementById('output-folder');
+    const button = document.getElementById('btn-select-output-folder');
+    input.disabled = sameDirectory;
+    button.disabled = sameDirectory;
+    document.getElementById('output-folder-group').classList.toggle('opacity-50', sameDirectory);
+    document.getElementById('output-folder-hint').textContent = sameDirectory
+        ? '同目录模式会在每张原图旁生成水印文件'
+        : (getDesktopApi() ? '可粘贴路径，也可使用原生目录选择器' : '浏览器模式可直接粘贴 Windows 目录路径');
+}
+
+// ==================== 打开输出文件夹 ====================
+function firstInputParentFolder() {
+    if (state.files.length === 0 || !state.files[0].path) return '';
+    const path = state.files[0].path;
+    const separator = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
+    return separator > 0 ? path.slice(0, separator) : '';
+}
+
+async function openOutputFolder() {
+    let folder = state.lastOutputMode === 'same_dir'
+        ? firstInputParentFolder()
+        : (state.lastOutputFolder || document.getElementById('output-folder').value.trim());
+
+    if (!folder) {
+        try {
+            const resp = await fetch('/api/config');
+            const cfg = await readJsonResponse(resp, '读取输出目录失败');
+            folder = cfg.output_folder || './output';
+        } catch (_) {
+            folder = './output';
+        }
+    }
+
+    const api = getDesktopApi();
+    if (api && typeof api.open_folder === 'function') {
+        try {
+            await api.open_folder(folder);
+            return;
+        } catch (e) {
+            alert('打开输出目录失败: ' + e.message);
+            return;
+        }
+    }
+
+    alert('请手动打开输出文件夹查看结果文件。\n\n输出路径: ' + folder);
+}
+
+async function loadInitialConfig() {
+    try {
+        const resp = await fetch('/api/config');
+        const cfg = await readJsonResponse(resp, '读取配置失败');
+        state.defaultOutputFolder = cfg.output_folder || './output';
+        state.lastOutputFolder = state.defaultOutputFolder;
+        document.getElementById('output-folder').value = state.defaultOutputFolder;
+    } catch (e) {
+        console.warn('读取初始配置失败:', e);
+    }
+}
+
+// ==================== 初始化 ====================
+document.addEventListener('DOMContentLoaded', () => {
+    updateRuntimeUi();
+    updateSupportedFormats();
+    updateConfigPreview();
+    loadInitialConfig();
+    refreshFileList();
+});
+</script>
+</body>
+</html>
