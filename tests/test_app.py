@@ -52,6 +52,17 @@ def test_root_and_static_assets_are_offline(client: TestClient) -> None:
     assert len(tailwind.content) > 300_000
 
 
+def test_preview_layout_reserves_space_and_scrolls_settings(client: TestClient) -> None:
+    root = client.get('/')
+
+    assert root.status_code == 200
+    assert '.preview-card { flex: 0 0 clamp(360px, 48vh, 560px); }' in root.text
+    assert '.settings-card { flex: 1 1 0; min-height: 0; overflow: hidden; }' in root.text
+    assert '.settings-fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; }' in root.text
+    assert 'class="preview-card ' in root.text
+    assert 'class="settings-fields ' in root.text
+
+
 def test_non_local_origin_is_rejected(client: TestClient) -> None:
     response = client.get('/', headers={'Origin': 'https://evil.example'})
     assert response.status_code == 403
